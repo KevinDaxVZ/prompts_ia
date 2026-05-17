@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>[Opcional] Lectura Claude Code con Ollama en VSCodeCursor</title>
+
+        <style>
+            * {
+                box-sizing: border-box;
+                margin: 0;
+                padding: 0;
+            }
+            body {
+                font-family: var(--font-stack-text);
+                font-weight: 400;
+                line-height: 1.4;
+                font-size: 1.6rem;
+                color: #2d2f31;
+            }
+            .container {
+                position: relative;
+                height: 100%;
+                overflow-y: auto;
+            }
+            .content {
+                padding: 3.2rem 4.8rem;
+                word-break: break-word;
+                max-width: 69.6rem;
+                margin: 0 auto;
+            }
+            .heading {
+                margin-bottom: 24px;
+                font-family: -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", Helvetica, Arial, sans-serif,
+                    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol";
+                font-weight: 700;
+                line-height: 1.2;
+                letter-spacing: 0;
+                font-size: 32px;
+                max-width: 36em;
+            }
+            .article-asset-container {
+                padding: 2.4rem;
+            }
+            .article-asset-container p {
+                font-size: 19px;
+            }
+            code {
+                background-color: #fff;
+                border: 1px solid #d1d7dc;
+                color: #b4690e;
+                font-size: 80%;
+                padding: 0.2rem 0.4rem;
+                font-family: sfmono-regular, Consolas, liberation mono, Menlo, Courier, monospace;
+            }
+            p {
+                font-weight: 400;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="content">
+                <div class="heading">[Opcional] Lectura Claude Code con Ollama en VSCodeCursor</div>
+                <div class="article-asset-container"><p>Si eres de los valientes que ha decidido continuar el curso con Ollama y un modelo local, en este artículo vamos a ver todo lo necesario para configurar la extensión de <strong>Claude Code</strong> en VS Code o Cursor y que utilice un modelo servido por <strong>Ollama</strong>, en lugar de la API oficial de Anthropic. El objetivo es tener el mismo agente de código dentro del IDE, pero con modelos locales y sin depender de la infraestructura de Anthropic.</p><p>El método que vamos a usar se basa en configurar <strong>variables de entorno dentro de </strong><code><strong>~/.claude/settings.json</strong></code>, que es el fichero que comparten tanto el CLI de Claude Code como la extensión gráfica. Es la forma más limpia y la que recomienda la documentación oficial para configuraciones persistentes.</p><h4>Requisitos previos</h4><p>Antes de empezar necesitas tener instalados y funcionando:</p><ul><li><p><strong>Ollama</strong> (v0.14 o superior), corriendo en <code>localhost:11434</code>.</p></li><li><p><strong>Claude Code</strong> instalado.</p></li><li><p><strong>La extensión de Claude Code</strong> instalada en VS Code o Cursor.</p></li><li><p>Al menos un modelo descargado en Ollama (p. ej. <code>ollama pull qwen2.5-coder:7b</code>).</p></li></ul><p>Si algo de esto no lo tienes listo, repasa los capítulos anteriores del curso antes de continuar.</p><h4>El directorio <code>.claude</code> y <code>settings.json</code></h4><p>Toda la configuración de Claude Code vive en un directorio oculto llamado <code>.claude</code> dentro de tu carpeta de usuario, y el fichero principal se llama <code>settings.json</code>. Este fichero lo leen <strong>tanto el CLI como la extensión de VS Code / Cursor</strong>: cualquier cosa que pongas aquí se aplica a ambos.</p><p>La ruta es:</p><ul><li><p><strong>Linux / macOS</strong>: <code>~/.claude/settings.json</code></p></li><li><p><strong>Windows</strong>: <code>%USERPROFILE%\.claude\settings.json</code></p></li></ul><p>Como es una de las primeras veces que utilizamos Claude Code, es probable que ni el directorio ni el fichero existan todavía. Hay que crearlos.</p><h4>Crearlo en Linux / macOS</h4><pre class="prettyprint linenums">mkdir -p ~/.claude
+touch ~/.claude/settings.json</pre><h4>Crearlo en Windows (PowerShell)</h4><pre class="prettyprint linenums">New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.claude"
+New-Item -ItemType File -Force -Path "$env:USERPROFILE\.claude\settings.json"</pre><p>Abre <code>settings.json</code> con tu editor y déjalo de momento con un objeto vacío:</p><pre class="prettyprint linenums">{}</pre><blockquote><p><code>settings.json</code> es el centro de mando de Claude Code. Controla permisos de herramientas, hooks, servidores MCP, políticas, variables de entorno y mucho más. En este capítulo solo vamos a tocar la sección <code>env</code>. El resto de secciones las veremos en detalle más adelante en el curso.</p></blockquote><h4>Paso 1: identificar el modelo exacto de Ollama</h4><p>La configuración que vamos a escribir necesita saber <strong>el nombre exacto</strong> del modelo que Ollama tiene disponible. Y con "exacto" nos referimos a <em>carácter por carácter, incluyendo el tag</em>.</p><p>Lista lo que tienes instalado:</p><p><code>ollama list</code></p><p>Salida de ejemplo:</p><pre class="prettyprint linenums">NAME                    ID              SIZE      MODIFIED
+qwen2.5-coder:7b        2b0496514337    4.7 GB    3 days ago
+qwen3-coder:latest      a1b2c3d4e5f6    18 GB     1 week ago
+gpt-oss:20b             f6e5d4c3b2a1    13 GB     2 weeks ago</pre><p><br></p><p>Fíjate en la columna <code>NAME</code>. Los modelos en Ollama <strong>siempre</strong> tienen la forma <code>nombre:tag</code>. Para esta guía vamos a usar <code>qwen2.5-coder:7b</code>. Cuando lo escribas en <code>settings.json</code>, debe ser literalmente eso: <code>qwen2.5-coder:7b</code>, no <code>qwen2.5-coder</code>. La API tratará ambos como identificadores distintos.</p><p>Si el modelo que quieres aún no lo tienes, descárgalo primero:</p><p><code>ollama pull qwen2.5-coder:7b</code></p><h4>Paso 2: entender los tres tiers de Claude Code</h4><p>Antes de configurar, conviene saber esto: <strong>Claude Code no usa un solo modelo, usa tres</strong>. Internamente reparte el trabajo entre tres niveles:</p><ul><li><p><strong>Haiku</strong> — tareas ligeras y de fondo: resúmenes, compactación de contexto, clasificaciones pequeñas.</p></li><li><p><strong>Sonnet</strong> — el modelo de trabajo principal, el que escribe y edita código.</p></li><li><p><strong>Opus</strong> — tareas de razonamiento profundo, como el modo plan.</p></li></ul><p>Cuando la extensión arranca, por defecto cada tier apunta a un nombre oficial de Anthropic (<code>claude-haiku-...</code>, <code>claude-sonnet-...</code>, <code>claude-opus-...</code>). Como Ollama no conoce esos nombres, tenemos que <strong>redirigir los tres tiers</strong> a modelos que sí existen en nuestra instalación de Ollama. Por eso la configuración que verás a continuación incluye tres variables de modelo, no una.</p><p>Puedes mapear los tres al mismo modelo (lo más sencillo para empezar), o a modelos distintos si tienes varios y quieres optimizar, por ejemplo, uno pequeño para Haiku y uno más grande para Sonnet y Opus.</p><h4>Paso 3: escribir <code>settings.json</code></h4><p>Esta es la configuración completa que necesitamos. Abre <code>~/.claude/settings.json</code> (o el equivalente de Windows) y déjalo así:</p><pre class="prettyprint linenums">{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "ollama",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_BASE_URL": "http://localhost:11434",
+    "ANTHROPIC_MODEL": "qwen2.5-coder:7b",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "qwen2.5-coder:7b",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "qwen2.5-coder:7b",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "qwen2.5-coder:7b",
+    "DISABLE_TELEMETRY": "1"
+  }
+}</pre><p><br></p><p>Vamos campo por campo para entender qué hace cada uno y por qué está ahí.</p><h4><code>ANTHROPIC_AUTH_TOKEN</code></h4><pre class="prettyprint linenums">"ANTHROPIC_AUTH_TOKEN": "ollama"</pre><p><br></p><p>Claude Code exige un token de autenticación para poder arrancar. Ollama no lo valida (acepta cualquier valor), pero el campo <strong>no puede ir vacío</strong>. La convención es poner <code>"ollama"</code> para que quede claro leyendo el fichero que apuntamos a un backend de Ollama, pero funcionaría con cualquier cadena no vacía.</p><h4><code>ANTHROPIC_API_KEY</code></h4><pre class="prettyprint linenums">"ANTHROPIC_API_KEY": ""</pre><p><br></p><p>Este campo tiene que estar <strong>explícitamente vacío</strong> (<code>""</code>), no ausente. Si alguna vez usaste Claude Code con una cuenta de Anthropic, es posible que tengas una API key persistente en tu entorno (en <code>.bashrc</code>, <code>.zshrc</code>, o como variable de usuario en Windows). Una API key heredada puede hacer que Claude Code intente autenticarse contra los servidores de Anthropic en lugar de contra Ollama, o que mezcle rutas. Poniéndola a cadena vacía aquí nos aseguramos de pisar cualquier valor heredado.</p><h4><code>ANTHROPIC_BASE_URL</code></h4><pre class="prettyprint linenums">"ANTHROPIC_BASE_URL": "http://localhost:11434"</pre><p><br></p><p>Es la URL donde Ollama expone su API compatible con el formato de Anthropic. Por defecto, Ollama escucha en el puerto <code>11434</code> de <code>localhost</code>. Si tu Ollama corre en otra máquina o en otro puerto, ajusta. <strong>Sin </strong><code><strong>/v1</strong></code><strong> al final</strong> — Ollama ya gestiona ese prefijo internamente.</p><h4><code>ANTHROPIC_MODEL</code></h4><pre class="prettyprint linenums">"ANTHROPIC_MODEL": "qwen2.5-coder:7b"</pre><p><br></p><p>Es el modelo que Claude Code usa por defecto cuando no se le especifica ninguno explícitamente. Es también lo que ves en la barra inferior de la extensión indicando qué modelo está activo.</p><p>El valor tiene que coincidir <strong>exactamente</strong> con uno de los nombres que te devolvió <code>ollama list</code> en el Paso 1, tag incluido.</p><h4><code>ANTHROPIC_DEFAULT_HAIKU_MODEL</code>, <code>SONNET_MODEL</code>, <code>OPUS_MODEL</code></h4><pre class="prettyprint linenums">"ANTHROPIC_DEFAULT_HAIKU_MODEL": "qwen2.5-coder:7b",
+"ANTHROPIC_DEFAULT_SONNET_MODEL": "qwen2.5-coder:7b",
+"ANTHROPIC_DEFAULT_OPUS_MODEL": "qwen2.5-coder:7b"</pre><p><br></p><p>Estas tres variables son la clave del método. Como vimos en el Paso 2, Claude Code pide modelos para tres tiers distintos. Con estas variables le decimos: "para cualquier tier, usa este modelo de Ollama en lugar del nombre oficial de Anthropic".</p><p>En esta guía los tres apuntan al mismo modelo, que es la configuración más sencilla. Si más adelante quieres optimizar (por ejemplo, un modelo <code>:1.5b</code> para Haiku y uno <code>:14b</code> para Sonnet/Opus), solo tienes que cambiar los valores.</p><blockquote><p>Nota: existe una variable antigua llamada <code>ANTHROPIC_SMALL_FAST_MODEL</code> que cumplía el papel de <code>ANTHROPIC_DEFAULT_HAIKU_MODEL</code>. Sigue funcionando por compatibilidad, pero está deprecada. Usa la nueva.</p></blockquote><h4><code>DISABLE_TELEMETRY</code></h4><pre class="prettyprint linenums">"DISABLE_TELEMETRY": "1"</pre><p><br></p><p>Claude Code envía telemetría y hace comprobaciones puntuales contra servidores de Anthropic. En un setup 100% local apuntando a Ollama, esas llamadas o bien fallan, o bien se cuelgan unos segundos esperando respuesta. Desactivarlas hace el arranque más rápido y silencioso. No es imprescindible para que funcione, pero sí muy recomendable.</p><h4>Paso 4: aplicar los cambios</h4><p><code>settings.json</code> <strong>no se relee automáticamente</strong> mientras la extensión está en marcha. Después de guardar:</p><ol><li><p>Abre la paleta de comandos con <code>Ctrl+Shift+P</code> (Windows/Linux) o <code>Cmd+Shift+P</code> (macOS).</p></li><li><p>Ejecuta <strong>Developer: Reload Window</strong>.</p></li></ol><p>Con la ventana recargada, la extensión parte de cero, lee el <code>settings.json</code> y ya tiene toda la información para hablar con Ollama.</p><p>Además, si es la primera vez que abres la extensión con esta configuración y te pide iniciar sesión con Anthropic, entra en los ajustes de VS Code (<code>Ctrl+,</code> / <code>Cmd+,</code>), busca <em>Claude Code</em> y activa <strong>Disable Login Prompt</strong>. Así no volverá a pedírtelo.</p><h4>Paso 5: verificar que todo está bien</h4><p>Antes de ponerte a programar, conviene hacer una comprobación rápida. Primero desde terminal, apuntando directamente a Ollama con el nombre del modelo que has configurado:</p><h4>Linux / macOS</h4><pre class="prettyprint linenums">curl http://localhost:11434/v1/messages \
+  -H "Content-Type: application/json" \
+  -d '{"model":"qwen2.5-coder:7b","max_tokens":50,"messages":[{"role":"user","content":"hola"}]}'</pre><p><br></p><h4>Windows (PowerShell)</h4><pre class="prettyprint linenums">curl.exe http://localhost:11434/v1/messages `
+  -H "Content-Type: application/json" `
+  -d '{\"model\":\"qwen2.5-coder:7b\",\"max_tokens\":50,\"messages\":[{\"role\":\"user\",\"content\":\"hola\"}]}'</pre><p><br></p><p>Si te devuelve una respuesta JSON con contenido del modelo, Ollama está sirviendo correctamente y la extensión también funcionará.</p><p>Ahora abre la extensión en VS Code o Cursor (icono de la chispa, o <code>Ctrl+Esc</code> / <code>Cmd+Esc</code>) y envía un mensaje simple, por ejemplo "explícame qué hace este fichero" con algún archivo abierto. Si Claude responde, el puente está completo.</p><h4>Cómo cambiar de modelo más adelante</h4><p>Si quieres probar otro modelo, el proceso es el mismo:</p><ol><li><p>Descárgalo con <code>ollama pull &lt;modelo&gt;</code>.</p></li><li><p>Comprueba su nombre exacto con <code>ollama list</code>.</p></li><li><p>Actualiza los cuatro campos relevantes en <code>settings.json</code> (<code>ANTHROPIC_MODEL</code> y los tres <code>ANTHROPIC_DEFAULT_*_MODEL</code>).</p></li><li><p>Recarga la ventana de VS Code / Cursor.</p></li></ol><h4>Resumen</h4><p>La configuración se puede reducir a cinco ideas que conviene tener grabadas:</p><ol><li><p><strong>La configuración vive en </strong><code><strong>~/.claude/settings.json</strong></code> y la comparten el CLI y la extensión.</p></li><li><p><strong>Los nombres de modelo tienen que coincidir con </strong><code><strong>ollama list</strong></code>, tag incluido.</p></li><li><p><strong>Claude Code trabaja con tres tiers</strong> (haiku, sonnet, opus) y los tres tienen que apuntar a modelos de Ollama.</p></li><li><p><code><strong>ANTHROPIC_API_KEY</strong></code><strong> debe estar explícitamente vacío</strong> para evitar credenciales heredadas.</p></li><li><p><code><strong>settings.json</strong></code><strong> solo se relee al recargar la ventana</strong> del IDE.</p></li></ol><p>Con esto ya tienes la extensión funcionando contra Ollama. En los siguientes capítulos del curso profundizaremos en el resto de secciones de <code>settings.json</code>: permisos, hooks, MCP y veremos cómo sacarle partido a todo ello.</p></div>
+            </div>
+        </div>
+    </body>
+</html>
