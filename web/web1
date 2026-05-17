@@ -1,0 +1,159 @@
+Proyecto Final Tu primera aplicación completa con Claude Code
+Has completado el Tema 1. Ya sabes qué es Claude Code, cómo instalarlo, cómo funciona su interfaz en la terminal y cómo comunicarte con él usando lenguaje natural. Ahora es momento de poner todo eso a prueba construyendo algo real: una aplicación funcional de principio a fin, sin escribir una sola línea de código tú mismo.
+
+Tu único "instrumento" será la terminal con Claude Code. Tu trabajo es pensar, pedir y verificar.
+
+Antes de empezar
+Si al leer la descripción del proyecto sientes que es demasiado, que no conoces Python lo suficiente, que nunca has tocado FastAPI o que no sabes qué es Streamlit... tranquilo. Ese es exactamente el objetivo.
+
+No necesitas saber construir una API desde cero. No necesitas dominar ninguna de estas tecnologías. Claude Code lo va a hacer por ti. Tu trabajo es otro: describir con claridad lo que quieres, revisar lo que Claude Code propone y verificar que el resultado funciona. Si te atascas en algún punto, apóyate en el propio Claude Code para que te sugiera cómo continuar o te proponga una estructura. Para eso está.
+
+Eso sí, ten en cuenta un detalle práctico: este proyecto consumirá créditos de tu cuenta de Claude. Controla tu uso y no te preocupes si necesitas pausar y continuar más tarde.
+
+Este es el primer caso práctico del curso. No se espera que todo te salga perfecto a la primera ni que entiendas cada línea del código generado. Lo irás aprendiendo a medida que avances con el curso. Y si en algún momento te quedas bloqueado, en la siguiente clase tienes la resolución completa paso a paso.
+
+El proyecto: API de lista de tareas con panel visual
+Vas a construir una aplicación completa de gestión de tareas (to-do list) que tenga dos partes:
+
+Un backend: una API REST que permita crear, leer, actualizar y eliminar tareas.
+
+Un frontend: un panel de control visual donde puedas interactuar con esas tareas desde el navegador.
+
+Todo el proyecto debe funcionar en tu máquina local y pasar sus propios tests automatizados.
+
+Parte 1 — El backend (API REST)
+Lo que necesitas conseguir
+Una API construida con Python, FastAPI y SQLite (sin ORM, usando el módulo sqlite3 estándar) que exponga estos cinco endpoints:
+
+GET /api/todos → Devuelve todas las tareas. Debe soportar un filtro opcional por estado: ?status=pending o ?status=done.
+
+GET /api/todos/{id} → Devuelve el detalle de una tarea concreta.
+
+POST /api/todos → Crea una nueva tarea. Recibe un título (obligatorio) y una descripción (opcional).
+
+PATCH /api/todos/{id} → Actualiza una tarea existente: su título, descripción o estado.
+
+DELETE /api/todos/{id} → Elimina una tarea.
+
+Requisitos técnicos
+Los datos de entrada deben validarse con modelos Pydantic. No aceptes basura.
+
+Los errores deben manejarse con HTTPException (por ejemplo: pedir una tarea que no existe debe devolver un 404 claro, no un error críptico del servidor).
+
+Necesitas tests automatizados con pytest. Al menos uno por cada endpoint. Usa httpx y el TestClient de FastAPI.
+
+La estructura de archivos debe ser limpia y organizada. Piensa en cómo separarías responsabilidades: la app y sus rutas por un lado, la base de datos por otro, los modelos de datos por otro, y los tests aparte.
+
+Cómo empezar
+Antes de abrir Claude Code, prepara tu entorno de trabajo:
+
+mkdir .\claude_code_curso\tema_1\proyecto_2
+cd .\claude_code_curso\tema_1\proyecto_2
+
+
+Ahora abre Claude Code y pídele que construya el proyecto. Aquí es donde entra tu criterio: ¿cómo le describes lo que necesitas de forma clara y completa?
+
+Sé específico con las tecnologías y versiones.
+
+Describe cada endpoint con su método, ruta y comportamiento esperado.
+
+Indica la estructura de archivos que quieres.
+
+Pídele que ejecute los tests al terminar para verificar que todo funciona.
+
+Pista: No intentes pedir todo en una frase genérica tipo "haz una API de tareas". Cuanto más contexto le des a Claude Code sobre lo que esperas, mejor será el resultado. Piensa en tu prompt como una especificación técnica en miniatura.
+
+Criterio de éxito
+Sabrás que esta parte está completa cuando:
+
+Claude Code haya creado todos los archivos necesarios.
+
+Se haya ejecutado pytest desde la propia sesión de Claude Code.
+
+Todos los tests pasen en verde.
+
+Si algún test falla, no abandones la sesión. Dile a Claude Code qué ha fallado y pídele que lo corrija. Iterar sobre errores es parte del flujo de trabajo real.
+
+Parte 2 — El frontend (panel visual con Streamlit)
+Lo que necesitas conseguir
+Una vez que tu API funciona y los tests pasan, es hora de darle una cara visible. Vas a pedirle a Claude Code que cree una interfaz web con Streamlit que se comunique con tu API.
+
+El panel debe incluir:
+
+Una tabla que muestre todas las tareas, con algún indicador visual del estado (por ejemplo, colores diferentes para tareas pendientes y completadas).
+
+Un formulario para crear nuevas tareas (con campo de título y descripción).
+
+Un botón para completar junto a cada tarea pendiente.
+
+Un botón para eliminar junto a cada tarea.
+
+Un resumen numérico: cuántas tareas hay en total, cuántas pendientes y cuántas completadas.
+
+Lo que debes tener en cuenta
+La interfaz de Streamlit no accede directamente a la base de datos. Se comunica con la API mediante peticiones HTTP (usando la librería requests). Esto significa que para que el panel funcione, la API debe estar corriendo al mismo tiempo.
+
+Necesitarás que Claude Code:
+
+Primero arranque la API en segundo plano.
+
+Después arranque Streamlit.
+
+Pista: Piensa en cómo se ejecutan dos procesos simultáneamente desde la terminal. Claude Code puede manejar esto si se lo pides correctamente. Recuerda que la API necesita correr en un puerto (por ejemplo, 8000) y Streamlit en otro (por ejemplo, 8501).
+
+Criterio de éxito
+Sabrás que esta parte está completa cuando:
+
+Puedas abrir http://localhost:8501 en tu navegador.
+
+Puedas crear una tarea desde el formulario y verla aparecer en la tabla.
+
+Puedas marcar una tarea como completada y ver el cambio reflejado.
+
+Puedas eliminar una tarea y que desaparezca.
+
+El contador de tareas se actualice correctamente.
+
+Pautas generales
+Sobre el proceso
+Todo se hace desde Claude Code en la terminal. No abras un editor de código. El objetivo es que practiques el flujo de trabajo completo: describir → observar → aprobar → verificar.
+
+Si Claude Code te propone un plan antes de ejecutar, léelo. Asegúrate de que lo que va a hacer tiene sentido antes de darle permiso.
+
+Si algo sale mal, no empieces de cero. Describe el error y pide una corrección. Esa capacidad de iterar es una de las habilidades más importantes que vas a desarrollar.
+
+Sobre la comunicación con Claude Code
+Un prompt largo y detallado al inicio suele funcionar mejor que muchos prompts cortos e imprecisos.
+
+Si no estás seguro de cómo pedir algo, empieza con lo que sabes y deja que Claude Code te haga preguntas o proponga una estructura.
+
+Siempre pide verificación al final (ejecutar tests, arrancar servidores, probar manualmente).
+
+Sobre la entrega
+Cuando termines, tu directorio de proyecto debería contener al menos estos archivos:
+
+todo-api/
+├── requirements.txt
+├── src/
+│   ├── main.py
+│   ├── database.py
+│   └── models.py
+├── tests/
+│   └── test_todos.py
+└── app_ui.py
+
+
+Si quieres ir más allá, puedes pedirle a Claude Code que añada funcionalidades extra: prioridades en las tareas, fechas límite, búsqueda por texto, o cualquier otra mejora que se te ocurra. Este es tu proyecto, hazlo tuyo.
+
+Reflexión final
+Cuando termines, hazte estas preguntas:
+
+¿Qué partes del prompt inicial tuviste que reformular para obtener un mejor resultado?
+
+¿Hubo algún momento en que Claude Code propuso algo que no esperabas? ¿Fue mejor o peor que tu idea original?
+
+¿Cuántas veces tuviste que iterar para corregir un error? ¿Cómo describiste el problema?
+
+Estas respuestas son más valiosas que el código en sí. Lo que estás aprendiendo no es FastAPI ni Streamlit: es cómo dirigir a una herramienta de IA para que construya lo que tú necesitas.
+
+¡Mucho ánimo y nos vemos en la siguiente clase con la resolución!
